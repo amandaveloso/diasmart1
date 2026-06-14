@@ -1,0 +1,1075 @@
+import React, { useState } from 'react';
+import { 
+  Apple, 
+  Activity, 
+  BookOpen, 
+  Brain, 
+  CheckCircle, 
+  XCircle, 
+  AlertTriangle, 
+  RefreshCw, 
+  Flame, 
+  ChevronRight, 
+  Award, 
+  Plus, 
+  Trash2, 
+  HelpCircle,
+  TrendingDown,
+  Sparkles,
+  ShieldAlert,
+  Info
+} from 'lucide-react';
+
+// Banco de dados das questões desafiadoras sobre nutrição para DM1 e Emagrecimento
+const QUESTIONS = [
+  {
+    id: 1,
+    meal: "Café da Manhã",
+    scenario: "Você acordou com a glicemia estável (100 mg/dL) e precisa de energia prolongada para o dia, buscando emagrecimento e sensibilidade à insulina otimizada na manhã.",
+    question: "Qual das seguintes opções de café da manhã causará o menor pico glicêmico tardio com o máximo de saciedade?",
+    options: [
+      {
+        id: "a",
+        text: "Tapioca fina recheada com queijo coalho e um copo de suco de laranja natural e sem açúcar.",
+        feedback: "Apesar de parecer saudável, a tapioca tem altíssimo índice glicêmico. O suco de laranja, mesmo natural, perdeu as fibras e entrega frutose líquida de rápida absorção, exigindo um bolus alto de insulina e favorecendo o acúmulo de gordura abdominal.",
+        impact: "ruim",
+        category: "carbs"
+      },
+      {
+        id: "b",
+        text: "Crepioca (1 ovo + 1 colher de sopa de tapioca) recheada com frango desfiado e café puro.",
+        feedback: "Melhor do que a tapioca pura, pois a proteína do frango e do ovo reduz a velocidade de absorção do carboidrato da tapioca. Porém, ainda há opções mais eficientes em fibras e gorduras boas para estabilidade matinal crônica.",
+        impact: "neutro",
+        category: "proteins"
+      },
+      {
+        id: "c",
+        text: "Ovos mexidos na manteiga com espinafre fresco, sementes de chia salpicadas por cima e meio abacate pequeno temperado.",
+        feedback: "Excelente! Esta combinação quase não demanda bolus de ação rápida (evitando hipos seguidas de rebotes), é riquíssima em fibras (chia e abacate), proteínas de alto valor biológico e gorduras monoinsaturadas que aumentam a sensibilidade à insulina.",
+        impact: "excelente",
+        category: "fibers"
+      }
+    ]
+  },
+  {
+    id: 2,
+    meal: "Lanche da Manhã",
+    scenario: "Bateu aquela fome leve 3 horas após o café da manhã. Sua glicemia está em 120 mg/dL e você quer um lanche rápido que mantenha a glicemia numa linha reta sem precisar aplicar insulina ultrarrápida.",
+    question: "Qual lanche chave cumpre melhor esse papel sem sabotar seu déficit calórico?",
+    options: [
+      {
+        id: "a",
+        text: "Uma banana prata grande polvilhada com aveia em flocos finos e um fio de mel.",
+        feedback: "Cuidado! A banana madura combinada com mel representa uma carga glicêmica muito alta para um lanche intermediário de quem deseja emagrecer. Vai exigir aplicação de bolus e criará alta oscilação na curva glicêmica.",
+        impact: "ruim",
+        category: "carbs"
+      },
+      {
+        id: "b",
+        text: "Uma barrinha de cereal 'Fit' rica em fibras acompanhada de um iogurte grego adoçado.",
+        feedback: "A maioria das barrinhas comerciais 'Fit' esconde xarope de glicose ou maltodextrina. O iogurte adoçado também eleva a glicemia rapidamente. Baixa saciedade real devido ao processamento dos alimentos.",
+        impact: "ruim",
+        category: "fibers"
+      },
+      {
+        id: "c",
+        text: "Um punhado pequeno de amêndoas e nozes misturadas com uma porção pequena de mirtilos (blueberries).",
+        feedback: "Fantástico! Las oleaginosas fornecem gorduras saudáveis e proteínas que lentificam qualquer absorção. Os mirtilos possuem baixíssima carga glicêmica e são lotados de antioxidantes. Não gera picos e mantém a saciedade até o almoço.",
+        impact: "excelente",
+        category: "fibers"
+      }
+    ]
+  },
+  {
+    id: 3,
+    meal: "Almoço",
+    scenario: "No self-service, você quer montar um prato que auxilie no emagrecimento, reduza a resistência à insulina periférica e evite aquela sonolência pós-prandial provocada por picos e quedas bruscas de glicose.",
+    question: "Qual das montagens abaixo é estrategicamente superior para o DM1?",
+    options: [
+      {
+        id: "a",
+        text: "Arroz integral, feijão preto, filé de frango grelhado e uma salada simples de alface e tomate.",
+        feedback: "É a escolha saudável tradicional. Contudo, para perda de peso e controle rigoroso no DM1, o volume de arroz integral e feijão pode somar muitos carboidratos de digestão moderada, demandando contagem precisa e atenção ao tempo de ação da insulina.",
+        impact: "neutro",
+        category: "carbs"
+      },
+      {
+        id: "b",
+        text: "Salmão grelhado, purê de batata-doce cremoso e brócolis cozido no vapor.",
+        feedback: "O salmão e o brócolis são ótimos. No entanto, o purê de batata-doce (mesmo sendo um carboidrato complexo), ao ser cozido e amassado, perde parte das suas estruturas físicas, elevando seu índice glicêmico se comparado ao alimento inteiro.",
+        impact: "neutro",
+        category: "proteins"
+      },
+      {
+        id: "c",
+        text: "Peito de frango assado, quinoa real temperada com ervas, mix de folhas escuras regado com azeite de oliva e sementes de abóbora.",
+        feedback: "Perfeito! A quinoa possui índice glicêmico consideravelmente menor que o arroz e entrega mais proteínas e fibras. As folhas escuras com azeite de oliva e sementes fornecem magnésio e gorduras excelentes que retardam o esvaziamento gástrico.",
+        impact: "excelente",
+        category: "carbs"
+      }
+    ]
+  },
+  {
+    id: 4,
+    meal: "Lanche da Tarde",
+    scenario: "Você está no trabalho ou estudando, o estresse começa a subir e surge aquela vontade psicológica de comer carboidratos. Sua glicemia está em 140 mg/dL.",
+    question: "Qual opção combate a ansiedade, ativa hormônios de saciedade (como GLP-1) e ajuda a emagrecer?",
+    options: [
+      {
+        id: "a",
+        text: "Bolachas de arroz integral com uma camada generosa de creme de ricota light.",
+        feedback: "A bolacha de arroz inflada tem um índice glicêmico assustadoramente alto (próximo ao açúcar puro), gerando rápida absorção. O creme de ricota light ajuda pouco no controle de saciedade a longo prazo nesse cenário.",
+        impact: "ruim",
+        category: "carbs"
+      },
+      {
+        id: "b",
+        text: "Iogurte grego natural sem açúcar (integral) misturado com sementes de linhaça moída na hora e morangos frescos picados.",
+        feedback: "Excelente escolha! O iogurte grego natural (gordura e proteína) combinado com a linhaça (fibra solúvel puríssima) e morangos (fruta de baixíssimo índice glicêmico) cria um gel no estômago que estabiliza a liberação de glicose.",
+        impact: "excelente",
+        category: "proteins"
+      },
+      {
+        id: "c",
+        text: "Uma fatia de bolo integral de caneca feito com farelo de aveia, banana, ovo e adoçante xilitol.",
+        feedback: "Uma boa receita de substituição para doces. No entanto, para emagrecimento dinâmico focado em glicemia plana, misturas assadas com farinhas/farelos e frutas amassadas ainda exigem maior atenção com o tempo de ação da insulina.",
+        impact: "neutro",
+        category: "fibers"
+      }
+    ]
+  },
+  {
+    id: 5,
+    meal: "Jantar",
+    scenario: "Para garantir uma noite tranquila, sem hipoglicemias noturnas seguidas de rebotes de madrugada (efeito Somogyi) ou picos tardios por excesso de gordura saturada pesada.",
+    question: "O que você deve priorizar no prato do jantar para acordar com a glicemia perfeita?",
+    options: [
+      {
+        id: "a",
+        text: "Sopa caseira batida de legumes (cenoura, batata, chuchu) com carne magra desfiada.",
+        feedback: "Sopas de legumes batidas/cozidas demais têm digestão ultrarrápida. Os amidos da batata e cenoura cozida elevam a glicemia logo nas primeiras horas, deixando você sem substrato energético estável para o resto da noite e com fome antes de dormir.",
+        impact: "ruim",
+        category: "carbs"
+      },
+      {
+        id: "b",
+        text: "Omelete de 3 ovos com cogumelos Paris, tomate cereja, queijo cottage e uma salada de rúcula ao lado.",
+        feedback: "Incrível! Praticamente zero impacto glicêmico agudo. As proteínas dos ovos e do cottage combinadas com as fibras da rúcula e cogumelos darão saciedade duradoura, permitindo que seu fígado regule a glicemia basal de forma suave e estável a noite toda.",
+        impact: "excelente",
+        category: "proteins"
+      },
+      {
+        id: "c",
+        text: "Espaguete integral ao molho pesto caseiro com tiras de filé mignon grelhado.",
+        feedback: "O pesto e o filé mignon são excelentes fontes de gorduras saudáveis e proteínas. Contudo, massas à noite (mesmo integrais) podem retardar a digestão e gerar um pico glicêmico na madrugada (devido à combinação de carboidrato tardio com gordura do pesto).",
+        impact: "neutro",
+        category: "carbs"
+      }
+    ]
+  },
+  {
+    id: 6,
+    meal: "Sobremesa ou Ceia",
+    scenario: "Bateu aquela vontade extrema de comer algo doce antes de dormir, mas você está focada em manter a queima de gordura noturna ativa e evitar correções de insulina de madrugada.",
+    question: "Qual das seguintes estratégias é a mais inteligente e menos óbvia?",
+    options: [
+      {
+        id: "a",
+        text: "Gelatina sabor morango zero açúcar à vontade.",
+        feedback: "É livre de calorias e carboidratos, mas nutricionalmente vazia. Não ensina seu paladar a se desprender do doce químico, não traz saciedade real e não oferece nutrientes para melhorar a qualidade do seu sono ou controle metabólico.",
+        impact: "neutro",
+        category: "proteins"
+      },
+      {
+        id: "b",
+        text: "Dois quadradinhos de chocolate 85% cacau saboreados lentamente logo após consumir uma colher de sopa de pasta de amendoim integral pura.",
+        feedback: "Excelente! O cacau 85% possui pouquíssimo açúcar e muitos polifenóis. A gordura e proteína da pasta de amendoim reduzem a velocidade de qualquer carboidrato a quase zero. Saciedade real, melhora no perfil lipídico e glicose intacta.",
+        impact: "excelente",
+        category: "fibers"
+      },
+      {
+        id: "c",
+        text: "Uma taça de salada de frutas tropicais (manga, mamão, abacaxi) salpicada com canela em pó.",
+        feedback: "Apesar de natural, as frutas tropicais têm alta concentração de açúcares simples rápidos (frutose/sacarose). À noite, com menor sensibilidade à insulina, essa carga glicêmica provocará picos seguidos de quedas bruscas.",
+        impact: "ruim",
+        category: "carbs"
+      }
+    ]
+  }
+];
+
+const KEY_FOODS = {
+  proteins: [
+    { name: "Ovos Inteiros", desc: "Excelente fonte de colina, proteína e gordura saudável que não eleva a glicemia.", score: 10, type: "protein" },
+    { name: "Peito de Frango", desc: "Proteína pura, alta termogênese (gasta mais calorias para digerir).", score: 9, type: "protein" },
+    { name: "Salmão / Sardinha", desc: "Ricos em Ômega-3, reduzem inflamação e melhoram sensibilidade à insulina.", score: 10, type: "protein" },
+    { name: "Iogurte Grego Natural", desc: "Rico em cálcio e proteínas. Opte por versões sem açúcar adicionado.", score: 8, type: "protein" },
+    { name: "Tofu Orgânico", desc: "Excelente proteína vegetal, baixíssima carga glicêmica.", score: 8, type: "protein" }
+  ],
+  fibers: [
+    { name: "Sementes de Chia / Linhaça", desc: "Formam um gel no estômago atrasando picos de glicose significativamente.", score: 10, type: "fiber" },
+    { name: "Brócolis / Couve-Flor", desc: "Baixíssima caloria, ricos em fibras insolúveis e compostos desintoxicantes.", score: 10, type: "fiber" },
+    { name: "Abacate", desc: "Fibras associadas a gorduras monoinsaturadas ótimas para o coração.", score: 10, type: "fiber" },
+    { name: "Espinafre / Rúcula", desc: "Densidade de micronutrientes altíssima, quase zero impacto calórico.", score: 9, type: "fiber" },
+    { name: "Psyllium", desc: "Fibra isolada excelente para polvilhar em frutas ou usar em receitas.", score: 9, type: "fiber" }
+  ],
+  carbs: [
+    { name: "Quinoa Cozida", desc: "Carboidrato rico em aminoácidos, absorção muito mais lenta que arroz.", score: 8, type: "carb" },
+    { name: "Lentilha / Grão-de-Bico", desc: "Carboidratos com altíssimo teor de fibras e proteínas vegetais.", score: 8, type: "carb" },
+    { name: "Farelo de Aveia", desc: "Possui beta-glucanas que diminuem o colesterol e a velocidade da glicose.", score: 8, type: "carb" },
+    { name: "Morangos / Mirtilos", desc: "Frutas vermelhas com baixíssima carga de frutose.", score: 9, type: "carb" },
+    { name: "Abóbora Cabotiá", desc: "Menos calorias e carboidratos por grama do que batata doce ou inglesa.", score: 8, type: "carb" }
+  ]
+};
+
+export default function App() {
+  const [screen, setScreen] = useState('welcome'); // welcome, quiz, results, plateBuilder
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState({}); // { questionId: optionId }
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
+  
+  // States para o Montador de Prato Dinâmico
+  const [selectedPlateFoods, setSelectedPlateFoods] = useState([]);
+  const [plateAudit, setPlateAudit] = useState(null);
+  const [isAuditingPlate, setIsAuditingPlate] = useState(false);
+
+  const handleStartQuiz = () => {
+    setAnswers({});
+    setCurrentQuestionIndex(0);
+    setShowFeedback(false);
+    setSelectedOption(null);
+    setScreen('quiz');
+  };
+
+  const handleSelectOption = (option) => {
+    if (showFeedback) return;
+    setSelectedOption(option);
+  };
+
+  const handleConfirmAnswer = () => {
+    if (!selectedOption) return;
+    setAnswers({
+      ...answers,
+      [QUESTIONS[currentQuestionIndex].id]: selectedOption
+    });
+    setShowFeedback(true);
+  };
+
+  const handleNextQuestion = () => {
+    setShowFeedback(false);
+    setSelectedOption(null);
+    if (currentQuestionIndex < QUESTIONS.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      setScreen('results');
+    }
+  };
+
+  const calculateScores = () => {
+    let scoreCategories = {
+      fibers: { correct: 0, total: 0 },
+      proteins: { correct: 0, total: 0 },
+      carbs: { correct: 0, total: 0 }
+    };
+
+    QUESTIONS.forEach((q) => {
+      const userAnswer = answers[q.id];
+      const category = q.options.find(o => o.id === userAnswer?.id)?.category || q.options[2].category;
+      
+      scoreCategories[category].total += 1;
+      if (userAnswer && userAnswer.impact === 'excelente') {
+        scoreCategories[category].correct += 1;
+      }
+    });
+
+    return scoreCategories;
+  };
+
+  const scores = calculateScores();
+
+  const getClassification = (cat, ratio) => {
+    if (ratio >= 0.8) return {
+      status: "Excelente Domínio",
+      color: "text-emerald-600 bg-emerald-50 border-emerald-200",
+      icon: CheckCircle,
+      action: "Você compreende muito bem este pilar. Continue priorizando estas fontes alimentares para manter a estabilidade."
+    };
+    if (ratio >= 0.5) return {
+      status: "Atenção Moderada",
+      color: "text-amber-600 bg-amber-50 border-amber-200",
+      icon: AlertTriangle,
+      action: "Cuidado com escolhas que parecem saudáveis mas escondem armadilhas de absorção rápida. Revise o conceito de carga glicêmica deste grupo."
+    };
+    return {
+      status: "Necessita Estudo Urgente",
+      color: "text-rose-600 bg-rose-50 border-rose-200",
+      icon: XCircle,
+      action: "Essencial aprofundar estudos aqui. Erros neste pilar estão gerando picos glicêmicos indesejados e atrasando o emagrecimento."
+    };
+  };
+
+  const handleAddFoodToPlate = (food) => {
+    if (selectedPlateFoods.some(f => f.name === food.name)) return;
+    if (selectedPlateFoods.length >= 6) return;
+    setSelectedPlateFoods([...selectedPlateFoods, food]);
+    setPlateAudit(null); // Reseta o laudo anterior para forçar nova verificação
+  };
+
+  const handleRemoveFoodFromPlate = (foodName) => {
+    setSelectedPlateFoods(selectedPlateFoods.filter(f => f.name !== foodName));
+    setPlateAudit(null);
+  };
+
+  const calculatePlateMetrics = () => {
+    let glycemicIndex = "Excelente (Plano)";
+    let satiety = "Baixa";
+    let calorieBurnEffect = "Baixo";
+    
+    const countType = (type) => selectedPlateFoods.filter(f => f.type === type).length;
+    const pCount = countType('protein');
+    const fCount = countType('fiber');
+    const cCount = countType('carb');
+
+    if (cCount > pCount + fCount) {
+      glycemicIndex = "Moderado a Alto (Risco de Pico)";
+    } else if (fCount >= 2 && pCount >= 1) {
+      glycemicIndex = "Excelente (Curva Glicêmica Plana)";
+    } else if (pCount > 0 || fCount > 0) {
+      glycemicIndex = "Estável / Moderada";
+    }
+
+    if (pCount + fCount >= 3) {
+      satiety = "Altíssima e Duradoura";
+    } else if (pCount + fCount >= 1) {
+      satiety = "Moderada";
+    }
+
+    if (pCount >= 2) {
+      calorieBurnEffect = "Alto (Efeito Térmico das Proteínas Ativo)";
+    } else if (pCount === 1) {
+      calorieBurnEffect = "Moderado";
+    }
+
+    return { glycemicIndex, satiety, calorieBurnEffect, pCount, fCount, cCount };
+  };
+
+  const plateMetrics = calculatePlateMetrics();
+
+  const handleGenerateLocalAudit = () => {
+    setIsAuditingPlate(true);
+    
+    // Simula uma pequena latência de cálculo para experiência interativa de alta qualidade
+    setTimeout(() => {
+      const { pCount, fCount, cCount, glycemicIndex, satiety, calorieBurnEffect } = plateMetrics;
+      let review = "";
+      let recommendations = [];
+      let insulinInsight = "";
+
+      if (selectedPlateFoods.length === 0) {
+        setIsAuditingPlate(false);
+        return;
+      }
+
+      // 1. Dinâmica da Insulina
+      if (cCount === 0) {
+        insulinInsight = "Como o prato não contém fontes diretas de carboidratos, a necessidade de um bolus de correção imediato é virtualmente nula. Sua glicemia permanecerá estável apenas com a ação da insulina basal. Isso favorece significativamente a lipólise (queima de gordura ativa).";
+      } else if (cCount > 0 && pCount + fCount >= cCount) {
+        insulinInsight = "A presença equilibrada de fibras e proteínas atua como um amortecedor gástrico físico. Isso significa que a liberação da glicose dos carboidratos selecionados ocorrerá de forma extremamente gradual. Se for aplicar bolus rápido, a dose será menor e o tempo de pré-aplicação pode ser mais flexível, diminuindo muito o risco de uma hipoglicemia rápida de rebote.";
+      } else {
+        insulinInsight = "Atenção: A carga de carboidratos é superior às defesas de fibras e proteínas. Há grande risco de esvaziamento gástrico acelerado, exigindo um bolus preciso com antecedência correta para evitar um pico glicêmico súbito nas primeiras 2 horas.";
+      }
+
+      // 2. Curva tardia (Gliconeogênese)
+      if (pCount >= 2 && cCount === 0) {
+        review += "• Dinâmica Metabólica Tardia: Você possui um prato predominantemente proteico. Fique atenta ao efeito da gliconeogênese (conversão de aminoácidos em glicose pelo fígado), que costuma gerar um aumento muito suave e tardio na glicose sanguínea de 3 a 5 horas após a refeição.\n\n";
+      } else if (pCount >= 2 && cCount > 0) {
+        review += "• Sincronia de Nutrientes: Excelente balanço. As proteínas auxiliam a lentificar a digestão do carboidrato sem sobrecarregar o pâncreas/fígado com gordura saturada excessiva tardia.\n\n";
+      } else {
+        review += "• Velocidade Digestiva: Prato de absorção rápida. Sem proteína ou fibra suficiente, a digestão ocorrerá em ritmo acelerado, podendo comprometer o emagrecimento devido à fome precoce.\n\n";
+      }
+
+      // 3. Eficiência de queima de gordura
+      if (pCount >= 1 && fCount >= 1 && cCount <= 1) {
+        review += "• Queima de Gordura (Lipólise): Níveis de insulina circulante no menor patamar fisiológico possível. Seu organismo está livre para acessar e queimar reservas de gordura corporal como combustível principal pelas próximas horas.\n\n";
+      } else {
+        review += "• Lipólise e Bloqueio: O excesso de carboidrato sem o balanço proteico gera um ambiente de maior necessidade de insulina. Lembre-se: insulina alta no sangue bloqueia temporariamente a quebra de células de gordura.\n\n";
+      }
+
+      // 4. Recomendações personalizadas
+      if (pCount === 0) recommendations.push("Adicionar uma fonte de proteína de alta qualidade (como Ovos ou Peito de Frango) para ativar o Efeito Térmico dos Alimentos (ETA) e aumentar o gasto calórico na digestão.");
+      if (fCount === 0) recommendations.push("Inserir sementes de chia/linhaça ou brócolis para criar uma rede gelatinosa no estômago e diminuir a velocidade de entrada da glicose no sangue.");
+      if (cCount > 2) recommendations.push("Reduzir a variedade de fontes de amido em um único prato para simplificar o cálculo do bolus e diminuir a flutuação glicêmica.");
+
+      if (recommendations.length === 0) {
+        recommendations.push("Excelente! Seu prato está perfeitamente equilibrado e otimizado para o emagrecimento consciente e glicemia linear.");
+      }
+
+      const formattedAudit = `🥗 PARECER TÉCNICO SOBRE SEU PRATO:
+
+💉 DINÂMICA DA INSULINA:
+${insulinInsight}
+
+🔬 BIOQUÍMICA DO EMAGRECIMENTO:
+${review}💡 RECOMENDAÇÕES PRÁTICAS DE AJUSTE:
+${recommendations.map(r => `- ${r}`).join('\n')}`;
+
+      setPlateAudit(formattedAudit);
+      setIsAuditingPlate(false);
+    }, 1200);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col items-center p-4 md:p-8">
+      
+      {/* HEADER PRINCIPAL */}
+      <header className="w-full max-w-4xl bg-gradient-to-r from-teal-600 to-cyan-700 text-white rounded-2xl p-6 shadow-xl mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="flex items-center gap-4">
+          <div className="bg-white/10 p-3 rounded-xl backdrop-blur-md">
+            <Activity className="h-8 w-8 text-cyan-200 animate-pulse" />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight flex items-center gap-2">
+              DiaSmarT1
+              <span className="text-xs bg-cyan-400/30 text-cyan-100 px-2 py-0.5 rounded-full border border-cyan-400/20 uppercase tracking-widest font-black">Static App</span>
+            </h1>
+            <p className="text-cyan-100 text-sm md:text-base font-medium">Nutrição Dinâmica para Diabetes Tipo 1 & Emagrecimento Estável</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button 
+            onClick={() => setScreen('welcome')}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${screen === 'welcome' ? 'bg-white text-teal-800' : 'bg-teal-700/50 hover:bg-teal-700 text-white'}`}
+          >
+            Início
+          </button>
+          <button 
+            onClick={() => { setScreen('plateBuilder'); setSelectedPlateFoods([]); setPlateAudit(null); }}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${screen === 'plateBuilder' ? 'bg-white text-teal-800 shadow' : 'bg-teal-700/50 hover:bg-teal-700 text-white'}`}
+          >
+            <Sparkles className="h-4 w-4 text-cyan-200" />
+            Simulador de Prato
+          </button>
+        </div>
+      </header>
+
+      {/* 1. TELA DE BOAS-VINDAS */}
+      {screen === 'welcome' && (
+        <main className="w-full max-w-4xl bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+          <div className="p-6 md:p-8">
+            <div className="max-w-3xl mx-auto text-center space-y-4">
+              <div className="inline-flex items-center gap-2 bg-teal-50 text-teal-700 px-4 py-1.5 rounded-full text-sm font-semibold border border-teal-100">
+                <Flame className="h-4 w-4 animate-bounce" /> Emagrecimento Consciente no DM1
+              </div>
+              <h2 className="text-3xl font-extrabold text-slate-900 md:text-4xl">
+                Esqueça dietas prontas. Aprenda a pensar criticamente sobre cada alimento.
+              </h2>
+              <p className="text-slate-600 text-lg leading-relaxed">
+                Para quem tem Diabetes Tipo 1, perder peso exige manter as flutuações glicêmicas no mínimo. Picos de glicose exigem mais insulina, o que bloqueia a lipólise (queima de gordura) e causa hipoglicemias que despertam fomes incontroláveis.
+              </p>
+              <p className="text-slate-500 font-medium">
+                Desenvolvemos este teste com armadilhas realistas do dia a dia para treinar o seu olhar clínico nutricional. Ao final, receba um diagnóstico e use nosso simulador de prato para moldar sua autonomia alimentar.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6 my-8">
+              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50 flex flex-col items-center text-center space-y-2">
+                <div className="bg-teal-100 p-3 rounded-full text-teal-700">
+                  <Brain className="h-6 w-6" />
+                </div>
+                <h3 className="font-bold text-slate-800 text-lg">Alimentos não Óbvios</h3>
+                <p className="text-sm text-slate-500">
+                  Desafios práticos que contrapõem o que "parece" saudável com o que realmente funciona no controle insulínico.
+                </p>
+              </div>
+              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50 flex flex-col items-center text-center space-y-2">
+                <div className="bg-cyan-100 p-3 rounded-full text-cyan-700">
+                  <TrendingDown className="h-6 w-6" />
+                </div>
+                <h3 className="font-bold text-slate-800 text-lg">Estabilidade Glicêmica</h3>
+                <p className="text-sm text-slate-500">
+                  Entenda como as Fibras, Proteínas e Carboidratos Inteligentes interagem para manter sua glicose linear.
+                </p>
+              </div>
+              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50 flex flex-col items-center text-center space-y-2">
+                <div className="bg-indigo-100 p-3 rounded-full text-indigo-700">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <h3 className="font-bold text-slate-800 text-lg">Simulação Fisiológica</h3>
+                <p className="text-sm text-slate-500">
+                  Avalie instantaneamente os pratos criados por você com laudos metabólicos simulados de forma integrada.
+                </p>
+              </div>
+            </div>
+
+            <div className="text-center pt-4 flex flex-col sm:flex-row gap-4 justify-center">
+              <button
+                onClick={handleStartQuiz}
+                className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-bold px-8 py-4 rounded-xl shadow-lg hover:shadow-xl hover:from-teal-700 hover:to-cyan-700 transition-all text-lg w-full sm:w-auto"
+              >
+                Começar Desafio Nutricional <ChevronRight className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => setScreen('plateBuilder')}
+                className="inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-bold px-8 py-4 rounded-xl shadow-lg transition-all text-lg w-full sm:w-auto"
+              >
+                <Sparkles className="h-5 w-5 text-cyan-300" /> Criar Prato no Simulador
+              </button>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* 2. INTERFACE DO QUIZ / TESTE */}
+      {screen === 'quiz' && (
+        <main className="w-full max-w-3xl bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden animate-fadeIn">
+          {/* Progresso do Quiz */}
+          <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1.5 rounded-md">
+              Cenário {currentQuestionIndex + 1} de {QUESTIONS.length}
+            </span>
+            <div className="w-32 bg-slate-200 h-2.5 rounded-full overflow-hidden">
+              <div 
+                className="bg-teal-600 h-full transition-all duration-300" 
+                style={{ width: `${((currentQuestionIndex + 1) / QUESTIONS.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          <div className="p-6 md:p-8 space-y-6">
+            {/* Cenário Contextualizado */}
+            <div className="bg-gradient-to-br from-slate-50 to-teal-50/30 p-5 rounded-xl border border-slate-100 space-y-2.5">
+              <div className="flex items-center gap-2 text-slate-500 text-sm font-semibold">
+                <HelpCircle className="h-4 w-4 text-teal-600" />
+                Refeição Alvo: <span className="text-teal-700 font-bold">{QUESTIONS[currentQuestionIndex].meal}</span>
+              </div>
+              <p className="text-slate-700 italic text-sm md:text-base">
+                "{QUESTIONS[currentQuestionIndex].scenario}"
+              </p>
+            </div>
+
+            {/* Pergunta */}
+            <h3 className="text-lg md:text-xl font-bold text-slate-900 leading-snug">
+              {QUESTIONS[currentQuestionIndex].question}
+            </h3>
+
+            {/* Opções de Alimentos */}
+            <div className="space-y-3">
+              {QUESTIONS[currentQuestionIndex].options.map((option) => {
+                const isSelected = selectedOption?.id === option.id;
+                let optionStyle = "border-slate-200 hover:border-teal-300 hover:bg-slate-50/50";
+                
+                if (isSelected) {
+                  optionStyle = "border-teal-600 bg-teal-50/40 ring-2 ring-teal-600/20";
+                }
+                
+                if (showFeedback) {
+                  if (option.impact === 'excelente') {
+                    optionStyle = "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20";
+                  } else if (isSelected && option.impact !== 'excelente') {
+                    optionStyle = "border-rose-400 bg-rose-50/40";
+                  } else {
+                    optionStyle = "border-slate-100 opacity-60";
+                  }
+                }
+
+                return (
+                  <button
+                    key={option.id}
+                    disabled={showFeedback}
+                    onClick={() => handleSelectOption(option)}
+                    className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start gap-3 ${optionStyle}`}
+                  >
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-bold text-sm mt-0.5 ${
+                      isSelected 
+                        ? 'bg-teal-600 text-white' 
+                        : 'bg-slate-100 text-slate-600'
+                    }`}>
+                      {option.id.toUpperCase()}
+                    </span>
+                    <span className="text-slate-700 font-medium text-sm md:text-base">
+                      {option.text}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* FEEDBACK EXPLICATIVO IMEDIATO */}
+            {showFeedback && (
+              <div className={`p-5 rounded-xl border-2 space-y-3 animate-fadeIn ${
+                selectedOption.impact === 'excelente' 
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900' 
+                  : selectedOption.impact === 'neutro'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
+              }`}>
+                <div className="flex items-center gap-2 font-bold text-base md:text-lg">
+                  {selectedOption.impact === 'excelente' ? (
+                    <><CheckCircle className="h-6 w-6 text-emerald-600 shrink-0" /> Resposta Perfeita! </>
+                  ) : selectedOption.impact === 'neutro' ? (
+                    <><AlertTriangle className="h-6 w-6 text-amber-600 shrink-0" /> Opção Razoável, mas dá para Otimizar </>
+                  ) : (
+                    <><XCircle className="h-6 w-6 text-rose-600 shrink-0" /> Armadilha! Entenda o perigo: </>
+                  )}
+                </div>
+                <p className="text-sm md:text-base leading-relaxed font-medium">
+                  {selectedOption.feedback}
+                </p>
+                <div className="pt-2 text-xs text-slate-500 font-semibold border-t border-slate-200/50">
+                  * Foco no manejo: Este cenário avalia prioritariamente a categoria de <span className="uppercase text-teal-700">{QUESTIONS[currentQuestionIndex].options.find(o => o.impact === 'excelente').category === 'carbs' ? 'Carboidratos Inteligentes' : QUESTIONS[currentQuestionIndex].options.find(o => o.impact === 'excelente').category === 'fibers' ? 'Fibras Alimentares' : 'Proteínas e Saciadores'}</span>.
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Rodapé de Navegação */}
+          <div className="bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-end">
+            {!showFeedback ? (
+              <button
+                disabled={!selectedOption}
+                onClick={handleConfirmAnswer}
+                className="bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-md flex items-center gap-1.5"
+              >
+                Confirmar Escolha
+              </button>
+            ) : (
+              <button
+                onClick={handleNextQuestion}
+                className="bg-slate-800 hover:bg-slate-900 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-md flex items-center gap-1.5"
+              >
+                {currentQuestionIndex < QUESTIONS.length - 1 ? "Próximo Cenário" : "Ver Meu Diagnóstico"} 
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </main>
+      )}
+
+      {/* 3. TELA DE DIAGNÓSTICO E RESULTADOS */}
+      {screen === 'results' && (
+        <main className="w-full max-w-4xl space-y-8 animate-fadeIn">
+          
+          {/* Card de Score Geral */}
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden p-6 md:p-8 text-center space-y-4">
+            <div className="mx-auto bg-teal-100 text-teal-800 p-4 rounded-full w-16 h-16 flex items-center justify-center">
+              <Award className="h-8 w-8 text-teal-600" />
+            </div>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900">Seu Diagnóstico de Nutrição Diabetes-Estável</h2>
+            <p className="text-slate-600 max-w-2xl mx-auto">
+              Analisamos suas escolhas nos dilemas críticos. Veja abaixo quais macronutrientes e estratégias metabólicas você domina e quais precisa incluir urgentemente na sua caixa de ferramentas diárias para emagrecer com glicemias perfeitas.
+            </p>
+          </div>
+
+          {/* Gráfico / Classificação por Categoria */}
+          <div className="grid md:grid-cols-3 gap-6">
+            
+            {/* PILAR FIBRAS */}
+            {(() => {
+              const scoreData = scores.fibers;
+              const ratio = scoreData.total > 0 ? scoreData.correct / scoreData.total : 0;
+              const diagnostic = getClassification('fibers', ratio);
+              const DiagnosticIcon = diagnostic.icon;
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow border border-slate-100 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md uppercase">Fibras (Fibers)</span>
+                      <span className="text-sm font-black text-slate-700">{scoreData.correct}/{scoreData.total} Acertos</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold text-slate-800">Retardamento da Glicose</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Fibras retardam a digestão dos amidos no intestino, suavizando as curvas glicêmicas e liberando hormônios de saciedade prolongada.
+                    </p>
+                  </div>
+                  
+                  <div className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${diagnostic.color}`}>
+                    <div className="flex items-center gap-1.5 font-extrabold">
+                      <DiagnosticIcon className="h-4 w-4 shrink-0" />
+                      {diagnostic.status}
+                    </div>
+                    <p className="font-medium text-slate-700">{diagnostic.action}</p>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* PILAR PROTEÍNAS */}
+            {(() => {
+              const scoreData = scores.proteins;
+              const ratio = scoreData.total > 0 ? scoreData.correct / scoreData.total : 0;
+              const diagnostic = getClassification('proteins', ratio);
+              const DiagnosticIcon = diagnostic.icon;
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow border border-slate-100 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md uppercase">Proteínas (Proteins)</span>
+                      <span className="text-sm font-black text-slate-700">{scoreData.correct}/{scoreData.total} Acertos</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold text-slate-800">Termogênese & Saciedade</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Proteínas gastam até 30% das suas calorias apenas para serem digeridas, mantêm a massa magra e evitam episódios de compulsão pós-insulina.
+                    </p>
+                  </div>
+                  
+                  <div className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${diagnostic.color}`}>
+                    <div className="flex items-center gap-1.5 font-extrabold">
+                      <DiagnosticIcon className="h-4 w-4 shrink-0" />
+                      {diagnostic.status}
+                    </div>
+                    <p className="font-medium text-slate-700">{diagnostic.action}</p>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* PILAR CARBOIDRATOS INTELIGENTES */}
+            {(() => {
+              const scoreData = scores.carbs;
+              const ratio = scoreData.total > 0 ? scoreData.correct / scoreData.total : 0;
+              const diagnostic = getClassification('carbs', ratio);
+              const DiagnosticIcon = diagnostic.icon;
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow border border-slate-100 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md uppercase">Carboidratos Inteligentes</span>
+                      <span className="text-sm font-black text-slate-700">{scoreData.correct}/{scoreData.total} Acertos</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold text-slate-800">Carga Glicêmica vs. Índice</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Escolher carboidratos com matriz alimentar intacta reduz drasticamente a dose de bolus necessária, facilitando a queima lipídica.
+                    </p>
+                  </div>
+                  
+                  <div className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${diagnostic.color}`}>
+                    <div className="flex items-center gap-1.5 font-extrabold">
+                      <DiagnosticIcon className="h-4 w-4 shrink-0" />
+                      {diagnostic.status}
+                    </div>
+                    <p className="font-medium text-slate-700">{diagnostic.action}</p>
+                  </div>
+                </div>
+              );
+            })()}
+
+          </div>
+
+          {/* TÓPICOS ESSENCIAIS PARA VOCÊ ESTUDAR E ALIMENTOS RECOMENDADOS */}
+          <div className="bg-white rounded-2xl p-6 md:p-8 shadow border border-slate-100 space-y-6">
+            <h3 className="text-xl md:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <BookOpen className="h-6 w-6 text-teal-600" />
+              Sua Trilha Recomendada de Aprendizado Nutricional
+            </h3>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              
+              <div className="space-y-4">
+                <h4 className="font-bold text-slate-800 border-b pb-2 text-base">Alimentos Chave para focar a partir de hoje:</h4>
+                <ul className="space-y-3">
+                  <li className="flex gap-2.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 mt-2 shrink-0"></span>
+                    <span className="text-sm text-slate-600">
+                      <strong>Chia e Linhaça (Fibras Solúveis):</strong> Polvilhe em iogurtes e pratos com carboidratos. Elas amortecem a velocidade do pico.
+                    </span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 mt-2 shrink-0"></span>
+                    <span className="text-sm text-slate-600">
+                      <strong>Ovos Inteiros (Proteínas/Gorduras):</strong> O melhor amigo de quem busca saciedade no DM1. Têm impacto de digestão plano.
+                    </span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 mt-2 shrink-0"></span>
+                    <span className="text-sm text-slate-600">
+                      <strong>Quinoa e Farelo de Aveia (Carboidratos Inteligentes):</strong> Substitua arroz branco e tapiocas por estas fontes de absorção lenta e rica em micronutrientes.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-bold text-slate-800 border-b pb-2 text-base">Conceitos chave para você dominar:</h4>
+                <div className="space-y-3">
+                  <div className="p-3 bg-teal-50/50 rounded-xl border border-teal-100 text-xs md:text-sm">
+                    <strong className="text-teal-900 block mb-1">Efeito Térmico dos Alimentos (ETA)</strong>
+                    Proteínas demandam muita energia térmica para serem quebradas. Comer mais proteína limpa eleva seu gasto calórico passivo.
+                  </div>
+                  <div className="p-3 bg-cyan-50/50 rounded-xl border border-cyan-100 text-xs md:text-sm">
+                    <strong className="text-cyan-900 block mb-1">Atraso de Esvaziamento Gástrico</strong>
+                    Sempre combine qualquer carboidrato com uma fonte de fibra ou gordura boa. Isso evita que o carboidrato entre direto na corrente sanguínea.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Ações / Navegação */}
+            <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t border-slate-100">
+              <button
+                onClick={handleStartQuiz}
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className="h-4 w-4" /> Refazer o Teste
+              </button>
+              <button
+                onClick={() => { setScreen('plateBuilder'); setSelectedPlateFoods([]); setPlateAudit(null); }}
+                className="flex-1 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
+              >
+                <Sparkles className="h-4 w-4 text-cyan-200" /> Ir para o Simulador de Prato
+              </button>
+            </div>
+
+          </div>
+        </main>
+      )}
+
+      {/* 4. MONTADOR DE PRATO DINÂMICO E INTERATIVO */}
+      {screen === 'plateBuilder' && (
+        <main className="w-full max-w-4xl space-y-6 animate-fadeIn">
+          
+          {/* Card explicativo */}
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-6 md:p-8 space-y-3">
+            <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <Sparkles className="h-6 w-6 text-teal-600" />
+              Simulador de Prato Inteligente Fisiológico
+            </h2>
+            <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+              Monte seu prato adicionando os blocos de alimentos saudáveis abaixo. O sistema fará uma auditoria bioquímica local para gerar recomendações imediatas e avaliar o comportamento da sua curva glicêmica.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            
+            {/* Coluna 1: Lista de Alimentos para Seleção */}
+            <div className="md:col-span-2 space-y-4">
+              
+              {/* Categoria: Proteínas */}
+              <div className="bg-white rounded-2xl p-5 shadow border border-slate-100 space-y-3">
+                <h3 className="font-extrabold text-blue-700 text-base uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                  Fontes de Proteínas e Saciadores
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {KEY_FOODS.proteins.map((food) => (
+                    <button
+                      key={food.name}
+                      onClick={() => handleAddFoodToPlate(food)}
+                      className="text-left p-3 rounded-xl border border-slate-100 hover:border-blue-300 bg-slate-50 hover:bg-blue-50/20 transition-all flex justify-between items-center group"
+                    >
+                      <div>
+                        <span className="font-bold text-sm text-slate-800 block">{food.name}</span>
+                        <span className="text-xs text-slate-500 leading-tight block">{food.desc}</span>
+                      </div>
+                      <Plus className="h-4 w-4 text-blue-500 shrink-0 group-hover:scale-125 transition-transform" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Categoria: Fibras */}
+              <div className="bg-white rounded-2xl p-5 shadow border border-slate-100 space-y-3">
+                <h3 className="font-extrabold text-emerald-700 text-base uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  Fontes de Fibras Solúveis e Insolúveis
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {KEY_FOODS.fibers.map((food) => (
+                    <button
+                      key={food.name}
+                      onClick={() => handleAddFoodToPlate(food)}
+                      className="text-left p-3 rounded-xl border border-slate-100 hover:border-emerald-300 bg-slate-50 hover:bg-emerald-50/20 transition-all flex justify-between items-center group"
+                    >
+                      <div>
+                        <span className="font-bold text-sm text-slate-800 block">{food.name}</span>
+                        <span className="text-xs text-slate-500 leading-tight block">{food.desc}</span>
+                      </div>
+                      <Plus className="h-4 w-4 text-emerald-500 shrink-0 group-hover:scale-125 transition-transform" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Categoria: Carboidratos Inteligentes */}
+              <div className="bg-white rounded-2xl p-5 shadow border border-slate-100 space-y-3">
+                <h3 className="font-extrabold text-purple-700 text-base uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                  Carboidratos de Baixa Carga & Amidos Resistentes
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {KEY_FOODS.carbs.map((food) => (
+                    <button
+                      key={food.name}
+                      onClick={() => handleAddFoodToPlate(food)}
+                      className="text-left p-3 rounded-xl border border-slate-100 hover:border-purple-300 bg-slate-50 hover:bg-purple-50/20 transition-all flex justify-between items-center group"
+                    >
+                      <div>
+                        <span className="font-bold text-sm text-slate-800 block">{food.name}</span>
+                        <span className="text-xs text-slate-500 leading-tight block">{food.desc}</span>
+                      </div>
+                      <Plus className="h-4 w-4 text-purple-500 shrink-0 group-hover:scale-125 transition-transform" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+
+            {/* Coluna 2: Seu Prato Atual & Análise Metabólica Real-time */}
+            <div className="space-y-4">
+              
+              {/* O Prato Físico / Lista */}
+              <div className="bg-white rounded-2xl p-5 shadow-lg border-2 border-teal-500/30 space-y-4 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/5 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
+                
+                <h3 className="font-black text-slate-900 text-lg border-b pb-2 flex justify-between items-center">
+                  <span>Seu Prato Montado</span>
+                  <span className="text-xs font-semibold bg-teal-50 text-teal-700 px-2.5 py-1 rounded-md">{selectedPlateFoods.length}/6 Alimentos</span>
+                </h3>
+
+                {selectedPlateFoods.length === 0 ? (
+                  <div className="text-center py-10 px-4 space-y-3">
+                    <div className="text-4xl">🍽️</div>
+                    <p className="text-sm text-slate-500 font-medium">Seu prato está vazio. Clique nos alimentos chaves ao lado para preenchê-lo e ver a análise.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {selectedPlateFoods.map((food) => (
+                      <div 
+                        key={food.name} 
+                        className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-150 animate-slideIn"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2 h-2 rounded-full ${food.type === 'protein' ? 'bg-blue-500' : food.type === 'fiber' ? 'bg-emerald-500' : 'bg-purple-500'}`}></span>
+                          <span className="text-xs font-bold text-slate-800">{food.name}</span>
+                        </div>
+                        <button 
+                          onClick={() => handleRemoveFoodFromPlate(food.name)}
+                          className="text-rose-500 hover:text-rose-700 p-1 rounded-lg hover:bg-rose-50 transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    <button 
+                      onClick={() => { setSelectedPlateFoods([]); setPlateAudit(null); }}
+                      className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors pt-2"
+                    >
+                      Esvaziar Prato
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Análise em Tempo Real (Cálculo Fisiológico Estático) */}
+              <div className="bg-slate-950 text-white rounded-2xl p-5 shadow-xl space-y-4">
+                <h3 className="font-bold text-sm tracking-widest text-cyan-400 uppercase">Laudo Fisiológico (Local)</h3>
+                
+                <div className="space-y-3 text-xs md:text-sm">
+                  <div>
+                    <span className="text-slate-400 block text-xs">Curva de Impacto Glicêmico:</span>
+                    <strong className={`font-extrabold ${selectedPlateFoods.length === 0 ? 'text-slate-500' : plateMetrics.glycemicIndex.includes('Excelente') ? 'text-emerald-400' : plateMetrics.glycemicIndex.includes('Estável') ? 'text-blue-400' : 'text-amber-400'}`}>
+                      {selectedPlateFoods.length === 0 ? "Aguardando Alimentos..." : plateMetrics.glycemicIndex}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-xs">Nível de Saciedade Pós-refeição:</span>
+                    <strong className={`font-extrabold ${selectedPlateFoods.length === 0 ? 'text-slate-500' : 'text-cyan-400'}`}>
+                      {selectedPlateFoods.length === 0 ? "Aguardando Alimentos..." : plateMetrics.satiety}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-xs">Efeito Térmico das Proteínas (ETA):</span>
+                    <strong className={`font-extrabold ${selectedPlateFoods.length === 0 ? 'text-slate-500' : 'text-purple-400'}`}>
+                      {selectedPlateFoods.length === 0 ? "Aguardando Alimentos..." : plateMetrics.calorieBurnEffect}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Botão de Auditoria Local */}
+                <div className="pt-3 border-t border-slate-800">
+                  <button
+                    disabled={selectedPlateFoods.length === 0 || isAuditingPlate}
+                    onClick={handleGenerateLocalAudit}
+                    className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 disabled:opacity-40 text-white font-extrabold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs md:text-sm"
+                  >
+                    {isAuditingPlate ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin text-white" />
+                        Avaliando Combinação...
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="h-4 w-4 text-cyan-200" />
+                        Analisar Meu Prato 🔬
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* LAUDO DE COMPOSIÇÃO BIOMÉDICA */}
+          {(plateAudit || isAuditingPlate) && (
+            <div className="bg-gradient-to-br from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-2xl space-y-4 border border-teal-500/20 animate-fadeIn">
+              <div className="flex items-center gap-2 border-b border-teal-800 pb-3">
+                <Brain className="h-6 w-6 text-cyan-400" />
+                <div>
+                  <h3 className="font-extrabold text-lg text-white">Relatório Nutricional Estático do DiaSmarT1</h3>
+                  <p className="text-[11px] text-teal-300 font-semibold">Análise fisiológica offline de esvaziamento gástrico</p>
+                </div>
+              </div>
+
+              {isAuditingPlate ? (
+                <div className="py-8 space-y-4 text-center">
+                  <div className="inline-flex relative">
+                    <div className="absolute inset-0 bg-cyan-400/20 blur-xl rounded-full animate-ping"></div>
+                    <Activity className="h-12 w-12 text-cyan-400 relative z-10 animate-bounce" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-2">
+                    <p className="text-sm font-bold text-cyan-300 animate-pulse">Cruzando macronutrientes do prato...</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-slate-100 text-sm md:text-base leading-relaxed space-y-3 whitespace-pre-line font-medium pr-1 max-h-[450px] overflow-y-auto">
+                  {plateAudit}
+                </div>
+              )}
+
+              <div className="bg-slate-950/40 p-3 rounded-xl flex gap-2 items-start border border-teal-800/20">
+                <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+                <p className="text-[10px] text-slate-300 leading-normal">
+                  <strong>Aviso Importante:</strong> Esta auditoria de composição biomecânica é um modelo educacional simplificado baseado em diretrizes de índice e carga glicêmica. Ela não substitui em nenhuma hipótese o acompanhamento com sua equipe de endocrinologia e nutrição.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Botão para voltar */}
+          <div className="text-center pt-2">
+            <button
+              onClick={() => setScreen('welcome')}
+              className="bg-white border border-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl shadow-sm hover:bg-slate-50 transition-all text-sm"
+            >
+              Voltar ao Início
+            </button>
+          </div>
+
+        </main>
+      )}
+
+      {/* RODAPÉ GERAL */}
+      <footer className="w-full max-w-4xl text-center py-8 text-xs text-slate-400 font-medium">
+        <p>DiaSmarT1 — Projetado para fins educativos e de autoanálise nutricional para pessoas com Diabetes Tipo 1.</p>
+        <p className="mt-1">Sempre consulte seu endocrinologista e nutricionista para ajustes de dose de insulina e planos dietéticos individuais.</p>
+      </footer>
+
+    </div>
+  );
+}

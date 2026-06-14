@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Garante que o Tailwind v4 varra e encontre as classes de cores no seu App.jsx */
+@source "../index.html";
+@source "./**/*.{js,ts,jsx,tsx}";
